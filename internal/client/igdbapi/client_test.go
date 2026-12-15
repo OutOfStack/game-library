@@ -22,6 +22,7 @@ func TestGetTopRatedGames_RequestsAndDecodesRichFields(t *testing.T) {
 	require.Equal(t, []int64{2}, games[0].SimilarGames)
 	require.Equal(t, []int64{3}, games[0].Franchise.Games)
 	require.Equal(t, []int64{4}, games[0].Franchises[0].Games)
+	require.Contains(t, (*requests)[0], "cover != null")
 	require.Contains(t, (*requests)[0], "videos.video_id")
 	require.Contains(t, (*requests)[0], "game_modes")
 	require.Contains(t, (*requests)[0], "similar_games")

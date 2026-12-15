@@ -3,6 +3,7 @@ package model
 import (
 	"database/sql"
 	"strings"
+	"time"
 
 	"github.com/OutOfStack/game-library/pkg/types"
 )
@@ -163,12 +164,11 @@ type GamesFilter struct {
 
 // GameTrendingData contains data needed for trending index calculation
 type GameTrendingData struct {
-	Year            int     `db:"release_year"`
-	Month           int     `db:"release_month"`
-	IGDBRating      float64 `db:"igdb_rating"`
-	IGDBRatingCount int32   `db:"igdb_rating_count"`
-	Rating          float64 `db:"rating"`
-	RatingCount     int32   `db:"rating_count"`
+	ReleaseDate     time.Time `db:"release_date"`
+	IGDBRating      float64   `db:"igdb_rating"`
+	IGDBRatingCount int32     `db:"igdb_rating_count"`
+	Rating          float64   `db:"rating"`
+	RatingCount     int32     `db:"rating_count"`
 }
 
 // GetGameSlug - returns game slug by name

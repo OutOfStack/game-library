@@ -707,8 +707,7 @@ func TestGetGameTrendingData_Valid_ShouldReturnData(t *testing.T) {
 	data, err := s.GetGameTrendingData(ctx, id)
 	require.NoError(t, err)
 
-	require.Equal(t, 2023, data.Year, "year should be 2023")
-	require.Equal(t, 6, data.Month, "month should be 6")
+	require.Equal(t, "2023-06-15", data.ReleaseDate.Format(time.DateOnly), "release date should match")
 	require.InDelta(t, 85.5, data.IGDBRating, 0.01, "IGDB rating should match")
 	require.Equal(t, int32(999), data.IGDBRatingCount, "IGDB rating count should match")
 	require.InDelta(t, 4.5, data.Rating, 0.01, "user rating should be average of 4 and 5")

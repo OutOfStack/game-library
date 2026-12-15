@@ -362,8 +362,7 @@ func (s *Storage) GetGameTrendingData(ctx context.Context, gameID int32) (model.
 
 	const q = `
 		SELECT 
-			EXTRACT(year FROM release_date)::int as release_year,
-			EXTRACT(month FROM release_date)::int as release_month,
+			release_date,
 			igdb_rating,
 			igdb_rating_count,
 			rating,

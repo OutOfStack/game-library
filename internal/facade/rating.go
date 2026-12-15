@@ -42,6 +42,9 @@ func (p *Provider) RateGame(ctx context.Context, gameID int32, userID string, ra
 			p.log.Error("update game rating", zap.Int32("id", gameID), zap.Error(gErr))
 		}
 
+		// update trending index
+		_ = p.UpdateGameTrendingIndex(bCtx, gameID)
+
 		// invalidate game cache
 		gErr = p.cache.Delete(bCtx, getGameKey(gameID))
 		if gErr != nil {

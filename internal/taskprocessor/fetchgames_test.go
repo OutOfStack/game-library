@@ -3,6 +3,7 @@ package taskprocessor_test
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"time"
 
@@ -125,6 +126,7 @@ func (s *TestSuite) TestStartFetchIGDBGames_Success() {
 		IGDBID:           igdbGame.ID,
 		ModerationStatus: model.ModerationStatusReady,
 	}).Return(int32(1), nil)
+	s.gameFacadeMock.EXPECT().UpdateGameTrendingIndex(gomock.Any(), int32(1)).Return(nil)
 
 	s.storageMock.EXPECT().UpdateTask(gomock.Any(), gomock.Any()).Return(nil)
 
@@ -173,6 +175,8 @@ func (s *TestSuite) TestStartFetchIGDBGames_ResolvesGamesInsertedEarlierInBatch(
 		created = append(created, game)
 		return int32(len(created)), nil
 	}).Times(2)
+	// trending index error must not stop the task
+	s.gameFacadeMock.EXPECT().UpdateGameTrendingIndex(gomock.Any(), gomock.Any()).Return(errors.New("update error")).Times(2)
 	s.storageMock.EXPECT().UpdateTask(gomock.Any(), gomock.Any()).Return(nil)
 
 	err := s.provider.StartFetchIGDBGames()

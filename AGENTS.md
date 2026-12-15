@@ -53,11 +53,6 @@ Each binary loads its own struct (`appconf.API`, `Worker`, `Manage`) with `appco
 is a section type with a value-receiver `Validate` method, add a new setting to an existing section or create a section 
 with `Validate`. Keep credentials out of commits and document settings in `.example.env`.
 
-## Workflow Restrictions
-
-- Do not stage changes or create commits.
-- Do not delete files; notify the user when files become redundant.
-
 ## File Review Boundaries
 
 - Do not review or analyze generated documentation (`docs/**`), mocks (`**/mocks/**`, `**/*_mock.go`), or vendored dependencies (`vendor/**`).

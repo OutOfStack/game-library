@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"time"
 
@@ -390,8 +391,7 @@ func (s *TestSuite) TestDeleteGame_Error() {
 func (s *TestSuite) TestUpdateGameTrendingIndex_Success() {
 	gameID := td.Int32()
 	trendingData := model.GameTrendingData{
-		Year:            2000 + td.Intn(25),
-		Month:           1 + td.Intn(12),
+		ReleaseDate:     time.Now().AddDate(0, 0, -td.Intn(5000)),
 		IGDBRating:      td.Float64n(100),
 		IGDBRatingCount: 100 + int32(td.Intn(100)),
 		Rating:          td.Float64n(5),
@@ -404,6 +404,58 @@ func (s *TestSuite) TestUpdateGameTrendingIndex_Success() {
 	err := s.provider.UpdateGameTrendingIndex(s.ctx, gameID)
 
 	s.Require().NoError(err)
+}
+
+// trendingIndex returns trending index saved for provided data
+func (s *TestSuite) trendingIndex(data model.GameTrendingData) float64 {
+	var index float64
+	gameID := td.Int32()
+	s.storageMock.EXPECT().GetGameTrendingData(s.ctx, gameID).Return(data, nil)
+	s.storageMock.EXPECT().UpdateGameTrendingIndex(s.ctx, gameID, mock.Any()).DoAndReturn(func(_ context.Context, _ int32, v float64) error {
+		index = v
+		return nil
+	})
+	s.Require().NoError(s.provider.UpdateGameTrendingIndex(s.ctx, gameID))
+	return index
+}
+
+func (s *TestSuite) TestUpdateGameTrendingIndex_Formula() {
+	released := time.Unix(0, 0).UTC().AddDate(0, 0, 18000) // 100 age steps
+	base := model.GameTrendingData{ReleaseDate: released, IGDBRating: 70, IGDBRatingCount: 127}
+
+	s.InDelta(100, s.trendingIndex(model.GameTrendingData{ReleaseDate: released}), 1e-9, "no votes")
+	s.InDelta(107, s.trendingIndex(base), 1e-9, "average rating")
+
+	doubledVotes := base
+	doubledVotes.IGDBRatingCount = 255
+	s.InDelta(108, s.trendingIndex(doubledVotes), 1e-9, "doubled votes")
+
+	newer := base
+	newer.ReleaseDate = released.AddDate(0, 0, 180)
+	s.InDelta(108, s.trendingIndex(newer), 1e-9, "180 days newer")
+
+	// (70*20 + 90*20) / 40 = 80
+	rated := model.GameTrendingData{ReleaseDate: released, IGDBRating: 90, IGDBRatingCount: 20}
+	s.InDelta(100+math.Log2(21)+1, s.trendingIndex(rated), 1e-9, "higher rating")
+
+	// 4 user votes are worth 20 igdb votes, 4.5 stars are worth 90 points
+	userRated := model.GameTrendingData{ReleaseDate: released, Rating: 4.5, RatingCount: 4}
+	s.InDelta(s.trendingIndex(rated), s.trendingIndex(userRated), 1e-9, "user votes")
+}
+
+func (s *TestSuite) TestUpdateGameTrendingIndex_SingleUserVoteDoesNotOutweighYears() {
+	old := model.GameTrendingData{ReleaseDate: time.Now().AddDate(-4, 0, 0), IGDBRating: 80, IGDBRatingCount: 50, Rating: 5, RatingCount: 1}
+	recent := model.GameTrendingData{ReleaseDate: time.Now().AddDate(0, -1, 0), IGDBRating: 80, IGDBRatingCount: 50}
+
+	s.Greater(s.trendingIndex(recent), s.trendingIndex(old))
+}
+
+func (s *TestSuite) TestUpdateGameTrendingIndex_FutureReleaseHasNoAdvantage() {
+	today := model.GameTrendingData{ReleaseDate: time.Now(), IGDBRating: 80, IGDBRatingCount: 50}
+	future := today
+	future.ReleaseDate = time.Now().AddDate(50, 0, 0)
+
+	s.InDelta(s.trendingIndex(today), s.trendingIndex(future), 0.001)
 }
 
 func (s *TestSuite) TestUpdateGameTrendingIndex_GetDataError() {
@@ -420,8 +472,7 @@ func (s *TestSuite) TestUpdateGameTrendingIndex_GetDataError() {
 func (s *TestSuite) TestUpdateGameTrendingIndex_UpdateError() {
 	gameID := td.Int32()
 	trendingData := model.GameTrendingData{
-		Year:            2000 + td.Intn(25),
-		Month:           1 + td.Intn(12),
+		ReleaseDate:     time.Now().AddDate(0, 0, -td.Intn(5000)),
 		IGDBRating:      td.Float64n(100),
 		IGDBRatingCount: 100 + int32(td.Intn(100)),
 		Rating:          td.Float64n(5),

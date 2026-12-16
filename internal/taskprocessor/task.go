@@ -18,6 +18,8 @@ import (
 
 const (
 	taskTimeout = 15 * time.Minute
+	// timeout for saving task result after the task has finished
+	saveTaskTimeout = 10 * time.Second
 
 	// igdb api rate limit (rps)
 	igdbAPIRPSLimit = 4
@@ -147,5 +149,9 @@ func (tp *TaskProvider) DoTask(name string, taskFn func(ctx context.Context, set
 
 	tp.log.Info("task finished", zap.String("name", name), zap.Error(err))
 
-	return tp.storage.UpdateTask(ctx, task)
+	// task context may already be expired, without a fresh one the task would stay in running status forever
+	saveCtx, saveCancel := context.WithTimeout(context.WithoutCancel(ctx), saveTaskTimeout)
+	defer saveCancel()
+
+	return tp.storage.UpdateTask(saveCtx, task)
 }

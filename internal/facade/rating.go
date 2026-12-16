@@ -52,6 +52,9 @@ func (p *Provider) RateGame(ctx context.Context, gameID int32, userID string, ra
 		if gErr != nil {
 			p.log.Error("recache game", zap.Int32("id", gameID), zap.Error(gErr))
 		}
+
+		// update trending index last, so it can't use up the timeout of cache invalidation. Errors are logged inside
+		_ = p.UpdateGameTrendingIndex(bCtx, gameID)
 	}()
 
 	// invalidate cache

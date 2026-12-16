@@ -38,17 +38,17 @@ var (
 	getMinRatingsCountAndLimit = func(date time.Time) (count, limit int64) {
 		switch {
 		case date.Year() < 2001: // [start date, 2001.1.1)
-			return 60, 20
-		case date.Year() < 2011: // [2001.1.1, 2011.1.1)
-			return 60, 30
-		case date.Year() < 2021: // [2011.1.1, 2021.1.1)
-			return 40, 30
-		case date.Before(time.Now().AddDate(0, -6, 0)): // [2021.1.1, now-6 months)
 			return 30, 20
+		case date.Year() < 2011: // [2001.1.1, 2011.1.1)
+			return 30, 30
+		case date.Year() < 2021: // [2011.1.1, 2021.1.1)
+			return 20, 30
+		case date.Before(time.Now().AddDate(0, -6, 0)): // [2021.1.1, now-6 months)
+			return 15, 20
 		case date.Before(time.Now().AddDate(0, -1, 0)): // [now-6 months, now-1 month)
-			return 20, 10
+			return 10, 10
 		default: // [now-1 month, now]
-			return 10, 5
+			return 5, 5
 		}
 	}
 )
@@ -266,6 +266,10 @@ func (tp *TaskProvider) StartFetchIGDBGames() error {
 					return settings, fmt.Errorf("create game %s with igdb id %d: %v", cg.Name, cg.IGDBID, cErr)
 				}
 				gameIDs[g.ID] = id
+
+				if tErr := tp.gameFacade.UpdateGameTrendingIndex(ctx, id); tErr != nil {
+					tp.log.Error("failed to update trending index", zap.Int32("game_id", id), zap.Error(tErr))
+				}
 
 				fetchGamesAddedTotal.Inc()
 				gamesAdded++

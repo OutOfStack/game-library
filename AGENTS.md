@@ -40,9 +40,11 @@ For manual API checks, consult `api/http/openapi.yaml` and the [auth API specifi
 
 ## Commit & Pull Request Guidelines
 
-Follow `CONTRIBUTING.md` and recent Conventional Commits: `fix:`, `feat:`, `docs:`, or `ci:`. Breaking changes use `!` or `BREAKING CHANGE:` and affect release versions.
-
-PRs should describe changes, link issues, report validation, and identify migration/configuration changes. Run `make build`, `make test`, and `make lint` for code changes; fix failures. Regenerate changed definitions and update affected README guidance.
+- No AI attribution: no `Co-Authored-By` trailers in commits, no "Generated with ..." lines in PR descriptions.
+- Commit style is Conventional Commits with a scope: `feat(event): ...`, `fix(jetstream): ...`, `ci: ...`. Work goes on a branch and lands through a PR to `main`.
+- Keep commit messages and PR descriptions short: a few bullets on what changed. No intro line naming the plan ticket, no "differs from plan" section, no testing summary, no per-test lists, and no repeats of the diff.
+- Name branches `<type>/<short-kebab-case-description>`. Use the Conventional Commit type that matches the change, such as `feat/dev-retention-budget` or `fix/consumer-ack-timeout`.
+- Before committing, update the docs the change affects in the same commit: `README.md`, `docs/architecture.md`, and this file (commands, invariants, package list).
 
 ## Configuration
 
@@ -51,23 +53,8 @@ Each binary loads its own struct (`appconf.API`, `Worker`, `Manage`) with `appco
 is a section type with a value-receiver `Validate` method, add a new setting to an existing section or create a section 
 with `Validate`. Keep credentials out of commits and document settings in `.example.env`.
 
-## Workflow Restrictions
-
-- Do not stage changes or create commits.
-- Do not delete files; notify the user when files become redundant.
-
 ## File Review Boundaries
 
 - Do not review or analyze generated documentation (`docs/**`), mocks (`**/mocks/**`, `**/*_mock.go`), or vendored dependencies (`vendor/**`).
 - Do not review or analyze generated code matching `**/*.gen.go`, `**/*.pb.go`, or `**/*_grpc.pb.go`.
 - Do not read sensitive files: `*.pem`, `*.key`, or `.env`.
-
-## graphify
-
-This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
-
-Rules:
-- For codebase questions, first run `graphify query "<question>"` when graphify-out/graph.json exists. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
-- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
-- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
-- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).

@@ -21,6 +21,8 @@ func (s *TestSuite) TestRateGame_Success() {
 	}).Return(nil).Times(1)
 
 	s.storageMock.EXPECT().UpdateGameRating(mock.Any(), gameID).Return(nil).AnyTimes()
+	s.storageMock.EXPECT().GetGameTrendingData(mock.Any(), gameID).Return(model.GameTrendingData{}, nil).AnyTimes()
+	s.storageMock.EXPECT().UpdateGameTrendingIndex(mock.Any(), gameID, mock.Any()).Return(nil).AnyTimes()
 	s.redisClientMock.EXPECT().Delete(mock.Any(), mock.Any()).Return(nil).AnyTimes()
 	s.redisClientMock.EXPECT().GetStruct(mock.Any(), mock.Any(), mock.Any()).Return(nil).AnyTimes()
 
@@ -39,6 +41,8 @@ func (s *TestSuite) TestRateGame_Delete_Success() {
 	}).Return(nil).Times(1)
 
 	s.storageMock.EXPECT().UpdateGameRating(mock.Any(), gameID).Return(nil).AnyTimes()
+	s.storageMock.EXPECT().GetGameTrendingData(mock.Any(), gameID).Return(model.GameTrendingData{}, nil).AnyTimes()
+	s.storageMock.EXPECT().UpdateGameTrendingIndex(mock.Any(), gameID, mock.Any()).Return(nil).AnyTimes()
 	s.redisClientMock.EXPECT().Delete(mock.Any(), mock.Any()).Return(nil).AnyTimes()
 	s.redisClientMock.EXPECT().GetStruct(mock.Any(), mock.Any(), mock.Any()).Return(nil).AnyTimes()
 

@@ -84,7 +84,7 @@ func (c *Client) GetTopRatedGames(ctx context.Context, platformsIDs []int64, rel
 		involved_companies.company.name, involved_companies.developer, involved_companies.publisher;
 		sort first_release_date desc;
 		where total_rating != null & total_rating_count > %d & total_rating > %d & first_release_date < %d &
-		version_parent = null & parent_game = null & release_dates.platform = (%s);
+		version_parent = null & parent_game = null & cover != null & release_dates.platform = (%s);
 		limit %d;`,
 		minRatingsCount, minRating, releasedBefore.Unix(), platforms, limit)
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, reqURL, bytes.NewBufferString(query))

@@ -17,13 +17,13 @@ const (
 	// MaxGamesPerPublisherPerMonth is the maximum number of games a publisher can create in a month
 	MaxGamesPerPublisherPerMonth = 2
 
-	// Trending index coefficients
-	releaseYearWeight     = 0.4
-	releaseMonthWeight    = 0.1
-	ratingWeight          = 0.15
-	ratingCountWeight     = 0.05
-	igdbRatingWeight      = 0.2
-	igdbRatingCountWeight = 0.1
+	// Trending index parameters. One index point equals to doubled number of votes,
+	// trendingQualityStep of rating or trendingAgeStepDays of release date
+	trendingUserVoteWeight = 5.0   // number of igdb votes one user vote is worth
+	trendingPriorVotes     = 20.0  // number of virtual votes pulling games with few votes to average rating
+	trendingPriorRating    = 70.0  // average rating, 0-100
+	trendingQualityStep    = 10.0  // rating points, 0-100
+	trendingAgeStepDays    = 180.0 // days
 )
 
 // GetGames returns games and count with pagination
@@ -382,55 +382,25 @@ func (p *Provider) GetPublisherGames(ctx context.Context, publisher string) ([]m
 	return games, nil
 }
 
-// calculateTrendingIndex calculates the trending index for a game
+// calculateTrendingIndex calculates the trending index for a game.
+// Age is counted from a fixed date, so order of released games changes only when their votes or ratings change
 func (p *Provider) calculateTrendingIndex(data model.GameTrendingData) float64 {
-	currentYear := time.Now().Year()
+	igdbVotes := float64(data.IGDBRatingCount)
+	userVotes := float64(data.RatingCount) * trendingUserVoteWeight
+	votes := igdbVotes + userVotes
 
-	// age-based scoring with exponential decay (games lose 10% score per year)
-	gameAge := float64(currentYear - data.Year)
-	if gameAge < 0 {
-		gameAge = 0
+	// weighted average of igdb and user ratings (0-5 scaled to 0-100)
+	quality := (trendingPriorRating*trendingPriorVotes + data.IGDBRating*igdbVotes + data.Rating*20*userVotes) /
+		(trendingPriorVotes + votes)
+
+	// upcoming games are treated as released today, so a far release date gives no advantage
+	releaseDate := data.ReleaseDate
+	if now := time.Now(); releaseDate.After(now) {
+		releaseDate = now
 	}
-	yearScore := math.Pow(0.9, gameAge) // 10% decay per year
+	releaseDay := float64(releaseDate.Unix()) / (24 * 60 * 60)
 
-	// month normalized to 0-1
-	monthScore := float64(data.Month) / 12.0
-	// ensure month contribution never exceeds year contribution.
-	// cap the weighted month impact so that:
-	//   releaseMonthWeight * monthScore <= releaseYearWeight * yearScore
-	maxMonthScore := (releaseYearWeight / releaseMonthWeight) * yearScore
-	if monthScore > maxMonthScore {
-		monthScore = maxMonthScore
-	}
-	if monthScore < 0 {
-		monthScore = 0
-	}
-
-	// rating normalized to 0-1
-	ratingScore := data.Rating / 5.0
-
-	// rating count normalized to 0-1
-	ratingCountScore := math.Log10(float64(data.RatingCount)+1) / 3.0 // max score at 1000 ratings
-	if ratingCountScore > 1.0 {
-		ratingCountScore = 1.0
-	}
-
-	// igdb rating normalized to 0-1
-	igdbRatingScore := data.IGDBRating / 100.0
-
-	// igdb rating count normalized to 0-1
-	igdbRatingCountScore := math.Log10(float64(data.IGDBRatingCount)+1) / 3.0 // max score at 1000 ratings
-	if igdbRatingCountScore > 1.0 {
-		igdbRatingCountScore = 1.0
-	}
-
-	// calculate weighted trending index
-	trendingIndex := releaseYearWeight*yearScore +
-		releaseMonthWeight*monthScore +
-		ratingWeight*ratingScore +
-		ratingCountWeight*ratingCountScore +
-		igdbRatingWeight*igdbRatingScore +
-		igdbRatingCountWeight*igdbRatingCountScore
-
-	return trendingIndex
+	return math.Log2(1+votes) +
+		(quality-trendingPriorRating)/trendingQualityStep +
+		releaseDay/trendingAgeStepDays
 }

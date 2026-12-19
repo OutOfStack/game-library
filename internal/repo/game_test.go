@@ -363,6 +363,53 @@ func TestGetGameByID_DataExists_ShouldRetrieveEqual(t *testing.T) {
 	compareCreateGameAndGame(t, want, got)
 }
 
+// TestGetGameByID_NoUserRatings_ShouldFallBackToIGDBRating tests case when a game has no user ratings,
+// then its rating is the scaled IGDB rating, the same value the games list returns
+func TestGetGameByID_NoUserRatings_ShouldFallBackToIGDBRating(t *testing.T) {
+	s := setup(t)
+	defer teardown(t)
+
+	ctx := t.Context()
+
+	cg := getCreateGameData()
+	cg.IGDBRating = 80
+
+	id, err := s.CreateGame(ctx, cg)
+	require.NoError(t, err)
+
+	game, err := s.GetGameByID(ctx, id)
+	require.NoError(t, err)
+	require.InDelta(t, 4.0, game.Rating, 0.001, "rating should fall back to the scaled igdb rating")
+
+	games, err := s.GetGames(ctx, 20, 1, model.GamesFilter{})
+	require.NoError(t, err)
+	require.Len(t, games, 1)
+	require.InDelta(t, games[0].Rating, game.Rating, 0.001, "rating should match the games list")
+}
+
+// TestGetGameByID_WithUserRatings_ShouldReturnUserRating tests case when a game has user ratings,
+// then its rating is their average and the IGDB rating is ignored
+func TestGetGameByID_WithUserRatings_ShouldReturnUserRating(t *testing.T) {
+	s := setup(t)
+	defer teardown(t)
+
+	ctx := t.Context()
+
+	cg := getCreateGameData()
+	cg.IGDBRating = 80
+
+	id, err := s.CreateGame(ctx, cg)
+	require.NoError(t, err)
+	err = s.AddRating(ctx, model.CreateRating{GameID: id, UserID: td.String(), Rating: 2})
+	require.NoError(t, err)
+	err = s.UpdateGameRating(ctx, id)
+	require.NoError(t, err)
+
+	game, err := s.GetGameByID(ctx, id)
+	require.NoError(t, err)
+	require.InDelta(t, 2.0, game.Rating, 0.001, "rating should be the user rating average")
+}
+
 // TestUpdateGame_Valid_ShouldRetrieveEqual tests case when we update game, then fetch this game, and they should be equal
 func TestUpdateGame_Valid_ShouldRetrieveEqual(t *testing.T) {
 	s := setup(t)

@@ -103,14 +103,15 @@ func (s *Storage) GetGameByID(ctx context.Context, id int32) (game model.Game, e
 	defer span.End()
 
 	const q = `
-		SELECT id, name, developers, publishers, release_date, genres, logo_url, rating, summary, platforms,
+		SELECT id, name, developers, publishers, release_date, genres, logo_url,
+			COALESCE(NULLIF(rating, 0), igdb_rating * $2) AS rating, summary, platforms,
 			screenshots, websites, trailers, game_mode_ids, similar_game_ids, franchise_game_ids,
 			slug, igdb_rating, igdb_rating_count, igdb_id, moderation_status, moderation_id, trending_index
 		FROM games
 		WHERE id = $1
 		FOR UPDATE`
 
-	if err = pgxscan.Get(ctx, s.querier(ctx), &game, q, id); err != nil {
+	if err = pgxscan.Get(ctx, s.querier(ctx), &game, q, id, igdbGameRatingMultiplier); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return model.Game{}, apperr.NewNotFoundError("game", id)
 		}
@@ -406,13 +407,14 @@ func (s *Storage) GetGamesByPublisherID(ctx context.Context, publisherID int32) 
 	defer span.End()
 
 	const q = `
-        SELECT id, name, developers, publishers, release_date, genres, logo_url, rating, summary, platforms,
+        SELECT id, name, developers, publishers, release_date, genres, logo_url,
+               COALESCE(NULLIF(rating, 0), igdb_rating * $2) AS rating, summary, platforms,
                screenshots, websites, slug, igdb_rating, igdb_rating_count, igdb_id, moderation_status
         FROM games
         WHERE $1 = ANY(publishers)
         ORDER BY id DESC`
 
-	if err = pgxscan.Select(ctx, s.querier(ctx), &list, q, publisherID); err != nil {
+	if err = pgxscan.Select(ctx, s.querier(ctx), &list, q, publisherID, igdbGameRatingMultiplier); err != nil {
 		return nil, err
 	}
 

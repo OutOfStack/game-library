@@ -7,6 +7,7 @@ Read `README.md` for service context. This repository contains the Go backend; U
 - `cmd/api/`, `cmd/worker/`, and `cmd/manage/`: API service, background-task worker, and database-management entry points.
 - `internal/api/`: HTTP/gRPC handlers; `internal/facade/`: business logic; `internal/repo/`: PostgreSQL persistence; `internal/model/`: domain models.
 - `internal/client/`, `internal/taskprocessor/`, and `internal/appconf/`: external integrations, background jobs, and configuration.
+- `internal/auth/` and `internal/middleware/`: token verification and HTTP middleware (auth, logging, metrics); `internal/web/`: response and error helpers; `internal/pkg/`: internal shared packages (`apperr`, `cache`, `database`, `logging`, `observability`, `td`); `internal/app/`: per-binary assets; `internal/version/`: build version.
 - `pkg/`: shared utilities and generated protobuf code; `api/proto/`: protobuf sources.
 - `scripts/migrations/`: numbered SQL migration pairs; `test-data/`: manual test fixtures; `api/http/openapi.yaml`: HTTP API spec (source of truth).
 - `.github/workflows/` and `.k8s/`: CI and deployment configuration.
@@ -17,8 +18,8 @@ Use Go 1.27, Docker, and Make. Copy `.example.env` to `.env` and configure local
 
 - `make drunpg` / `make drunredis`: start local dependencies.
 - `make migrate`: apply database migrations; `make seed`: load optional sample data.
-- `make build` / `make build-mng`: compile binaries into `bin/`.
-- `make run`: start the API from source.
+- `make build` / `make build-mng` / `make build-worker`: compile binaries into `bin/`.
+- `make run` / `make run-worker`: start the API or worker from source; `make rollback`: roll back the last migration.
 - `make test`: run all default tests with the race detector.
 - `make cover`: generate `coverage.out` and print coverage.
 - `make lint`: run golangci-lint using `.golangci.yaml`.

@@ -32,6 +32,36 @@ func (s *TestSuite) TestTopGetCompanies_Success() {
 		]`, s.httpResponse.Body.String())
 }
 
+func (s *TestSuite) Test_GetTopCompanies_AllDevelopers() {
+	req := httptest.NewRequestWithContext(s.T().Context(), http.MethodGet, "/api/companies/top?type=dev&all=true", nil)
+	s.gameFacadeMock.EXPECT().GetTopCompanies(mock.Any(), model.CompanyTypeDeveloper, int64(0)).Return([]model.Company{
+		{ID: 42, Name: "Studio"},
+	}, nil)
+
+	s.handler.GetTopCompanies(s.httpResponse, req)
+
+	s.Equal(http.StatusOK, s.httpResponse.Code)
+	s.JSONEq(`[{"id":42,"name":"Studio"}]`, s.httpResponse.Body.String())
+}
+
+func (s *TestSuite) Test_GetTopCompanies_TopPublishers() {
+	req := httptest.NewRequestWithContext(s.T().Context(), http.MethodGet, "/api/companies/top?type=pub&all=false", nil)
+	s.gameFacadeMock.EXPECT().GetTopCompanies(mock.Any(), model.CompanyTypePublisher, int64(10)).Return(nil, nil)
+
+	s.handler.GetTopCompanies(s.httpResponse, req)
+
+	s.Equal(http.StatusOK, s.httpResponse.Code)
+	s.JSONEq(`[]`, s.httpResponse.Body.String())
+}
+
+func (s *TestSuite) Test_GetTopCompanies_InvalidAll() {
+	req := httptest.NewRequestWithContext(s.T().Context(), http.MethodGet, "/api/companies/top?type=pub&all=invalid", nil)
+
+	s.handler.GetTopCompanies(s.httpResponse, req)
+
+	s.Equal(http.StatusBadRequest, s.httpResponse.Code)
+}
+
 func (s *TestSuite) TestTopGetCompanies_Error() {
 	companies := []string{
 		model.CompanyTypePublisher,

@@ -89,7 +89,7 @@ func (s *Storage) GetCompanyByID(ctx context.Context, id int32) (company model.C
 	return company, nil
 }
 
-// GetTopDevelopers returns top developers by amount of games
+// GetTopDevelopers returns developers ranked by game count, with zero limit for all developers
 func (s *Storage) GetTopDevelopers(ctx context.Context, limit int64) (companies []model.Company, err error) {
 	ctx, span := tracer.Start(ctx, "getTopDevelopers")
 	defer span.End()
@@ -101,8 +101,8 @@ func (s *Storage) GetTopDevelopers(ctx context.Context, limit int64) (companies 
 			SELECT UNNEST(developers) AS company_id FROM games
 		) AS g ON c.id = g.company_id
 		GROUP BY c.id, c.name, c.igdb_id
-		ORDER BY COUNT(*) DESC
-		LIMIT $1`
+		ORDER BY COUNT(*) DESC, c.name, c.id
+		LIMIT NULLIF($1::bigint, 0)`
 
 	if err = pgxscan.Select(ctx, s.querier(ctx), &companies, q, limit); err != nil {
 		return nil, err
@@ -111,7 +111,7 @@ func (s *Storage) GetTopDevelopers(ctx context.Context, limit int64) (companies 
 	return companies, nil
 }
 
-// GetTopPublishers returns top publishers by amount of games
+// GetTopPublishers returns publishers ranked by game count, with zero limit for all publishers
 func (s *Storage) GetTopPublishers(ctx context.Context, limit int64) (companies []model.Company, err error) {
 	ctx, span := tracer.Start(ctx, "getTopPublishers")
 	defer span.End()
@@ -123,8 +123,8 @@ func (s *Storage) GetTopPublishers(ctx context.Context, limit int64) (companies 
 			SELECT UNNEST(publishers) AS company_id FROM games
 		) AS g ON c.id = g.company_id
 		GROUP BY c.id, c.name, c.igdb_id
-		ORDER BY COUNT(*) DESC
-		LIMIT $1`
+		ORDER BY COUNT(*) DESC, c.name, c.id
+		LIMIT NULLIF($1::bigint, 0)`
 
 	if err = pgxscan.Select(ctx, s.querier(ctx), &companies, q, limit); err != nil {
 		return nil, err

@@ -394,7 +394,7 @@ paths:
       tags: [dictionaries]
       operationId: GetTopCompanies
       summary: Get top companies
-      description: returns top companies based on amount of games having it
+      description: Returns the ten most frequent developers or publishers by default, ranked by number of games.
       parameters:
         - name: type
           in: query
@@ -403,6 +403,12 @@ paths:
           schema:
             type: string
             enum: [pub, dev]
+        - name: all
+          in: query
+          description: Include all companies credited in this role, in the same order.
+          schema:
+            type: boolean
+            default: false
       responses:
         "200":
           description: OK

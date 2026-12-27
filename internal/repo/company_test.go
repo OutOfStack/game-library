@@ -185,6 +185,14 @@ func TestGetTopDevelopers_Ok(t *testing.T) {
 	require.Equal(t, developer2ID, top[0].ID, "top 1 developer should be developer 2")
 	require.Equal(t, developer3ID, top[1].ID, "top 2 developer should be developer 3")
 	require.Equal(t, developer1ID, top[2].ID, "top 3 developer should be developer 1")
+
+	all, err := s.GetTopDevelopers(ctx, 0)
+	require.NoError(t, err)
+	require.Equal(t, top, all)
+
+	first, err := s.GetTopDevelopers(ctx, 1)
+	require.NoError(t, err)
+	require.Equal(t, top[:1], first)
 }
 
 func TestGetTopPublishers_Ok(t *testing.T) {
@@ -233,4 +241,12 @@ func TestGetTopPublishers_Ok(t *testing.T) {
 
 	require.Equal(t, publisher2ID, top[0].ID, "top 1 publisher should be publisher 2")
 	require.Equal(t, publisher1ID, top[1].ID, "top 2 publisher should be publisher 1")
+
+	all, err := s.GetTopPublishers(ctx, 0)
+	require.NoError(t, err)
+	require.Equal(t, top, all)
+
+	first, err := s.GetTopPublishers(ctx, 1)
+	require.NoError(t, err)
+	require.Equal(t, top[:1], first)
 }

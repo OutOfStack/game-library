@@ -27,6 +27,7 @@ data:
     # s3
     S3_REGION: "auto"
     S3_BUCKET_NAME: "game-library"
+    S3_CDN_BASE_URL: "https://i._UI_URL_"
     S3_TIMEOUT: "10s"
     # igdb api
     IGDB_TOKEN_URL: "https://id.twitch.tv/oauth2/token"

@@ -66,7 +66,7 @@ func (p *Provider) GetCompaniesMap(ctx context.Context) (map[int32]model.Company
 	return m, nil
 }
 
-// GetTopCompanies returns top companies by type
+// GetTopCompanies ranks companies by game count for a given role. A zero limit returns all matches
 func (p *Provider) GetTopCompanies(ctx context.Context, companyType string, limit int64) ([]model.Company, error) {
 	list := make([]model.Company, 0)
 	err := p.cache.Get(ctx, getTopCompaniesKey(companyType, limit), &list, func() ([]model.Company, error) {

@@ -158,6 +158,13 @@ Endpoint that returns 3 games ordered by release date:
 curl -X GET "http://localhost:8000/api/games?pageSize=3&page=1&orderBy=releaseDate"
 ```
 
+The company filters return the top ten developers (`type=dev`) or publishers (`type=pub`) by game count.
+Use `all=true` to include every company credited in the selected role.
+
+```bash
+curl "http://localhost:8000/api/companies/top?type=dev&all=true"
+```
+
 To see other examples of API endpoints, refer to the [documentation](#documentation).
 
 ## Contributing

@@ -260,6 +260,9 @@ type Error = ErrorResponse
 type GetTopCompaniesParams struct {
 	// Type company type (dev or pub)
 	Type GetTopCompaniesParamsType `form:"type" json:"type"`
+
+	// All Include all companies credited in this role, in the same order.
+	All bool `form:"all,omitempty" json:"all,omitempty"`
 }
 
 // GetTopCompaniesParamsType defines parameters for GetTopCompanies.
@@ -477,6 +480,19 @@ func (siw *ServerInterfaceWrapper) GetTopCompanies(w http.ResponseWriter, r *htt
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "type"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "type", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "all" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "all", r.URL.Query(), &params.All, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "all"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "all", Err: err})
 		}
 		return
 	}

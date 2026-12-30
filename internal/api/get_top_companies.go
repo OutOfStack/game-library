@@ -12,7 +12,7 @@ const (
 	topCompaniesLimit = 10
 )
 
-// GetTopCompanies returns top companies based on amount of games having it
+// GetTopCompanies returns companies ranked by game count, limited to ten unless all is requested
 func (p *Provider) GetTopCompanies(w http.ResponseWriter, r *http.Request, params GetTopCompaniesParams) {
 	ctx, span := tracer.Start(r.Context(), "getTopCompanies")
 	defer span.End()
@@ -23,9 +23,14 @@ func (p *Provider) GetTopCompanies(w http.ResponseWriter, r *http.Request, param
 		return
 	}
 
-	span.SetAttributes(att.String("type", string(companyType)))
+	span.SetAttributes(att.String("type", string(companyType)), att.Bool("all", params.All))
 
-	list, err := p.gameFacade.GetTopCompanies(ctx, string(companyType), topCompaniesLimit)
+	limit := int64(topCompaniesLimit)
+	if params.All {
+		limit = 0
+	}
+
+	list, err := p.gameFacade.GetTopCompanies(ctx, string(companyType), limit)
 	if err != nil {
 		p.respondError(w, "get top companies", err, zap.String("type", string(companyType)))
 		return
